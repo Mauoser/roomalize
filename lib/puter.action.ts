@@ -199,3 +199,29 @@ export const getProjectById = async ({ id }: { id: string }) => {
     return null;
   }
 };
+
+export const deleteProject = async ({ id }: { id: string }) => {
+  const deleteUrl = buildWorkerUrl("api/projects/delete");
+
+  if (!deleteUrl) {
+    console.warn("Missing VITE_PUTER_WORKER_URL; skipping project delete.");
+    return false;
+  }
+
+  try {
+    const response = await puter.workers.exec(deleteUrl, {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    });
+
+    if (!response.ok) {
+      console.error("Failed to delete project:", await response.text());
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Failed to delete project:", error);
+    return false;
+  }
+};

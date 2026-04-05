@@ -18,7 +18,7 @@ const Upload = ({ onComplete }: UploadProps) => {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { isSignedIn } = useOutletContext<AuthContext>();
+  const { isSignedIn, signIn } = useOutletContext<AuthContext>();
 
   useEffect(() => {
     return () => {
@@ -103,6 +103,22 @@ const Upload = ({ onComplete }: UploadProps) => {
     }
   };
 
+  const handleInputClick = async (
+    e:
+      | React.MouseEvent<HTMLInputElement>
+      | React.KeyboardEvent<HTMLInputElement>,
+  ) => {
+    if (isSignedIn) return;
+
+    e.preventDefault();
+
+    try {
+      await signIn();
+    } catch (error) {
+      console.error(`Puter sign in failed: ${error}`);
+    }
+  };
+
   return (
     <div className="upload">
       {!file ? (
@@ -116,8 +132,13 @@ const Upload = ({ onComplete }: UploadProps) => {
             type="file"
             className="drop-input"
             accept=".jpg,.jpeg,.png,.webp"
-            disabled={!isSignedIn}
             onChange={handleChange}
+            onClick={handleInputClick}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                void handleInputClick(e);
+              }
+            }}
           />
 
           <div className="drop-content">

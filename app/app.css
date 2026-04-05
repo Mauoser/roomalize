@@ -194,6 +194,10 @@
   .upload {
     @apply w-full;
 
+    .upload-toast {
+      @apply mt-3 text-center text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2;
+    }
+
     .dropzone {
       @apply relative h-48 rounded-xl border-2 border-dashed transition-all duration-300 flex flex-col items-center justify-center cursor-pointer bg-zinc-50 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-100;
 

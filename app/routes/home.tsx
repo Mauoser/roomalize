@@ -1,11 +1,15 @@
 import type { Route } from "./+types/home";
 import Navbar from "../../components/Navbar";
-import { ArrowRight, ArrowUpRight, Clock, Layers } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, Layers, Trash2 } from "lucide-react";
 import Button from "../../components/ui/Button";
 import Upload from "../../components/Upload";
-import { useNavigate } from "react-router";
+import { useNavigate, useOutletContext } from "react-router";
 import { useEffect, useRef, useState } from "react";
-import { createProject, getProjects } from "../../lib/puter.action";
+import {
+  createProject,
+  deleteProject,
+  getProjects,
+} from "../../lib/puter.action";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -20,7 +24,11 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
   const navigate = useNavigate();
+  const { userName, userId } = useOutletContext<AuthContext>();
   const [projects, setProjects] = useState<DesignItem[]>([]);
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(
+    null,
+  );
   const isCreatingProjectRef = useRef(false);
 
   const handleUploadComplete = async (base64Image: string) => {
@@ -73,6 +81,27 @@ export default function Home() {
 
     fetchProjects();
   }, []);
+
+  const handleDeleteProject = async (event: React.MouseEvent, id: string) => {
+    event.stopPropagation();
+
+    if (deletingProjectId) return;
+
+    setDeletingProjectId(id);
+
+    try {
+      const deleted = await deleteProject({ id });
+
+      if (!deleted) {
+        console.error("Failed to delete project");
+        return;
+      }
+
+      setProjects((prev) => prev.filter((project) => project.id !== id));
+    } finally {
+      setDeletingProjectId(null);
+    }
+  };
 
   return (
     <div className="home">
@@ -138,36 +167,67 @@ export default function Home() {
 
           <div className="projects-grid">
             {projects.map(
-              ({ id, name, renderedImage, sourceImage, timestamp }) => (
-                <div
-                  key={id}
-                  className="project-card group"
-                  onClick={() => navigate(`/visualizer/${id}`)}
-                >
-                  <div className="preview">
-                    <img src={renderedImage || sourceImage} alt="Project" />
+              ({
+                id,
+                name,
+                renderedImage,
+                sourceImage,
+                timestamp,
+                ownerId,
+                sharedBy,
+              }) => {
+                const displayUser =
+                  sharedBy ||
+                  (ownerId && ownerId === userId ? userName : null) ||
+                  userName ||
+                  "User";
 
-                    <div className="badge">
-                      <span>Community</span>
-                    </div>
-                  </div>
+                return (
+                  <div
+                    key={id}
+                    className="project-card group"
+                    onClick={() => navigate(`/visualizer/${id}`)}
+                  >
+                    <div className="preview">
+                      <img src={renderedImage || sourceImage} alt="Project" />
 
-                  <div className="card-body">
-                    <div>
-                      <h3>{name}</h3>
-
-                      <div className="meta">
-                        <Clock size={12} />
-                        <span>{new Date(timestamp).toLocaleDateString()}</span>
-                        <span>By JS Mastery</span>
+                      <div className="badge">
+                        <span>Community</span>
                       </div>
                     </div>
-                    <div className="arrow">
-                      <ArrowUpRight size={18} />
+
+                    <div className="card-body">
+                      <div>
+                        <h3>{name}</h3>
+
+                        <div className="meta">
+                          <Clock size={12} />
+                          <span>
+                            {new Date(timestamp).toLocaleDateString()}
+                          </span>
+                          <span>{`By ${displayUser}`}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className="w-10 h-10 rounded-full bg-zinc-50 border border-zinc-200 flex items-center justify-center text-zinc-400 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all duration-300"
+                          aria-label="Delete project"
+                          title="Delete project"
+                          onClick={(event) => handleDeleteProject(event, id)}
+                          disabled={deletingProjectId === id}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+
+                        <div className="arrow">
+                          <ArrowUpRight size={18} />
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ),
+                );
+              },
             )}
           </div>
         </div>
